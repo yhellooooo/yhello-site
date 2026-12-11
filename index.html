@@ -321,6 +321,11 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
   .hero { min-height: 100vh; min-height: 100svh; scroll-snap-align: start; }
   .about, .stats, .music, .collab, .contact { min-height: 100vh; min-height: 100lvh; scroll-snap-align: start; } /* large viewport: constant while the toolbar moves, so the cards fill the screen and never show their neighbours */
   .hero .in { height: 100vh; height: 100svh; }
+  /* iPhone Safari (iOS 26): the floating toolbar sits over the page, so the layout viewport ends ~58px above the real bottom of the screen
+     and the next card shows underneath. Measured on a real iPhone: innerHeight 739, screen 844. The cards reach under the toolbar so each fills the screen. */
+  @supports (-webkit-touch-callout: none) {
+    .about, .stats, .music, .collab, .contact { min-height: calc(100vh + 58px); min-height: calc(100lvh + 58px); }
+  }
   .hero .in { will-change: opacity; }
   body > nav, body > nav.hide, body > nav.top { will-change: auto; }
   #navtoggle:checked ~ .scrim { display: block; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
