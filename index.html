@@ -253,7 +253,8 @@ html { scroll-snap-type: y proximity; }
 .sx .sw::before, .sx .sw::after, .sx .sw s { pointer-events: none; }
 .sx .sw s { position: absolute; top: 0; left: 0; width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; box-sizing: border-box; text-decoration: none; transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.3s ease; }
 .sx[aria-pressed="true"] .sw s { left: calc((100% - 7px) * var(--f, 0)); background: currentColor; }
-.sx.load .sw s { animation: sxpulse 1.1s ease-in-out infinite; }
+.sx.load .sw s { left: calc((100% - 7px) * var(--f, 0)); animation: sxpulse 1.1s ease-in-out infinite; }
+.sx.load .sw::after { width: calc((100% - 7px) * var(--f, 0) + 3px); }
 @keyframes sxpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .lab .sx-lab { margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; }
 .lab .n { flex: none; white-space: nowrap; }
@@ -829,34 +830,33 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
             if (drag && !snd.on) btns[k].classList.add('pv'); else btns[k].classList.remove('pv');
           }
           if (snd.on && snd.gain) {
-            var t = snd.ctx.currentTime;
-            snd.gain.gain.cancelScheduledValues(t);
-            snd.gain.gain.setValueAtTime(snd.gain.gain.value, t);
-            snd.gain.gain.setTargetAtTime(gainFor(f), t, 0.06);
+            try { snd.gain.gain.setTargetAtTime(gainFor(f), snd.ctx.currentTime, 0.05); } catch (e) {}
           }
         };
+        var FADE_IN = 1.0; /* seconds: the sound comes in under the finger instead of lagging behind it */
         var startSrc = function () {
           var d = snd.buf.duration;
           var pos = (fv.currentTime || 0) % d;
           var s = snd.ctx.createBufferSource();
-          s.buffer = snd.buf; s.loop = true; s.connect(snd.gain);
+          var fi = snd.ctx.createGain(), fo = snd.ctx.createGain();
+          s.buffer = snd.buf; s.loop = true;
+          s.connect(fi); fi.connect(fo); fo.connect(snd.gain);
           var now = snd.ctx.currentTime;
           snd.gain.gain.cancelScheduledValues(now);
-          snd.gain.gain.setValueAtTime(0, now);
-          snd.gain.gain.linearRampToValueAtTime(gainFor(lv), now + 2.2);
+          snd.gain.gain.setValueAtTime(gainFor(lv), now); /* the level always sits at the dot */
+          fi.gain.setValueAtTime(0, now);
+          fi.gain.linearRampToValueAtTime(1, now + FADE_IN);
           s.start(0, pos);
-          snd.src = s; snd.t0 = now; snd.off = pos; snd.on = true;
+          snd.src = s; snd.out = fo; snd.t0 = now; snd.off = pos; snd.on = true;
           setBtn('on');
         };
         var stopSrc = function () {
-          var s = snd.src, now = snd.ctx.currentTime;
-          snd.on = false; snd.src = null;
+          var s = snd.src, fo = snd.out, now = snd.ctx.currentTime;
+          snd.on = false; snd.src = null; snd.out = null;
           setBtn('off');
           try {
-            snd.gain.gain.cancelScheduledValues(now);
-            snd.gain.gain.setValueAtTime(snd.gain.gain.value, now);
-            snd.gain.gain.linearRampToValueAtTime(0, now + 0.7);
-            if (s) s.stop(now + 0.8);
+            if (fo) fo.gain.setTargetAtTime(0, now, 0.18);
+            if (s) s.stop(now + 1.4);
           } catch (e) { if (s) { try { s.stop(); } catch (e2) {} } }
         };
         /* make sure the audio context exists and is resumed; called inside real gestures (touchend, click) */
