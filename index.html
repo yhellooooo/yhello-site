@@ -473,9 +473,11 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
   html.pill .about, html.pill .stats, html.pill .music, html.pill .collab, html.pill .contact { scroll-margin-top: -14px; }
   html.pill .band:not(.hero) { padding-top: calc(76px + 14px); }
   html.pill .about .ph.quote { padding-top: calc(76px + 14px); }
-  /* other iPhone browsers (Chrome, Firefox, Edge...): fixed toolbar, so the cards are as tall as the visible page with the toolbar showing and nothing is cut at the bottom */
+  /* other iPhone browsers (Chrome, Firefox, Edge...): the toolbars show and hide while scrolling. The content of each card is laid out for the page with the toolbars showing (nothing cut at the bottom);
+     below it a transparent border as tall as the toolbars (lvh - svh) shows the card's own colour when they hide, so the next card never peeks in. The last card continues its colour with a shadow. */
   @supports (-webkit-touch-callout: none) {
-    html:not(.pill) .about, html:not(.pill) .stats, html:not(.pill) .music, html:not(.pill) .collab, html:not(.pill) .contact { min-height: 100vh; min-height: 100svh; }
+    html:not(.pill) .about, html:not(.pill) .stats, html:not(.pill) .music, html:not(.pill) .collab { min-height: 100lvh; border-bottom: calc(100lvh - 100svh) solid transparent; }
+    html:not(.pill) .contact { min-height: 100vh; min-height: 100svh; box-shadow: 0 calc(100lvh - 100svh) 0 var(--paper-2); }
   }
 }
 /* Android (Chrome, Samsung Internet): the page is drawn under the system gesture bar, but the layout viewport stops above it (about 15px on a Galaxy S25+),
@@ -812,12 +814,11 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { threshold: iosPill ? 0.05 : 0.15, rootMargin: iosPill ? '0px 0px ' + EXTRA + 'px 0px' : '0px 0px -6% 0px' });
     targets.forEach(function (el) { io.observe(el); });
-    var revealSeen = function () { targets.forEach(function (el) { if (el.classList.contains('in')) return; var r = el.getBoundingClientRect(); if (r.top < window.innerHeight + EXTRA && r.bottom > 0) el.classList.add('in'); }); };
+    var revealSeen = function () { targets.forEach(function (el) { if (el.classList.contains('in')) return; var r = el.getBoundingClientRect(); if (r.top < window.innerHeight + EXTRA - 8 && r.bottom > 0) el.classList.add('in'); }); };
     setTimeout(revealSeen, 2500);
-    if (iosPill) { /* safety net: when scrolling stops (the card has snapped), everything on screen is shown */
-      var rvT = null;
-      window.addEventListener('scroll', function () { if (rvT) clearTimeout(rvT); rvT = setTimeout(revealSeen, 150); }, { passive: true });
-    }
+    /* safety net, on every device: when scrolling stops (the card has snapped), everything that is on screen is shown, even the last lines near the bottom edge */
+    var rvT = null;
+    window.addEventListener('scroll', function () { if (rvT) clearTimeout(rvT); rvT = setTimeout(revealSeen, 150); }, { passive: true });
   }
   } catch (e) { say('js error (reveal): ' + String(e && e.message).slice(0, 50)); }
 
@@ -837,7 +838,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
     var SND_FLOOR = 0.06; /* dot position below which the sound is off */
     var gainFor = function (f) { return f <= 0 ? 0 : SND_MAX * Math.pow(10, -(1 - f) * SND_RANGE / 20); };
     var lv = Math.max(SND_FLOOR, Math.min(1, 1 - 20 * Math.log(SND_MAX / SND_LEVEL) / Math.LN10 / SND_RANGE)); /* remembered dot position */
-    var snd = { ctx: null, buf: null, src: null, gain: null, on: false, busy: false, t0: 0, off: 0 };
+    var snd = { ctx: null, buf: null, src: null, gain: null, on: false, busy: false, t0: 0, off: 0, loading: false, waiters: [] };
     var fvSeen = false;
     var audioPos = function () {
       if (!snd.on || !snd.buf || (snd.ctx.state && snd.ctx.state !== 'running')) return null;
@@ -890,7 +891,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
             try { snd.gain.gain.setTargetAtTime(gainFor(f), snd.ctx.currentTime, 0.05); } catch (e) {}
           }
         };
-        var FADE_IN = 1.0; /* seconds: the sound comes in under the finger instead of lagging behind it */
+        var FADE_IN = 0.4; /* seconds: the sound comes in right under the finger */
         var startSrc = function () {
           var d = snd.buf.duration;
           var pos = (fv.currentTime || 0) % d;
@@ -916,14 +917,39 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
             if (s) s.stop(now + 1.4);
           } catch (e) { if (s) { try { s.stop(); } catch (e2) {} } }
         };
+        /* the audio context can be created (suspended) before any touch; only resume() needs a real gesture */
+        var ensureCtx = function () {
+          if (snd.ctx) return;
+          snd.ctx = new AC();
+          snd.gain = snd.ctx.createGain(); snd.gain.gain.value = 0; snd.gain.connect(snd.ctx.destination);
+        };
+        /* download and decode the sound bed ahead of the first touch, so the touch starts it at once */
+        var prep = function (cb) {
+          if (snd.buf) { if (cb) cb(true); return; }
+          if (cb) snd.waiters.push(cb);
+          if (snd.loading) return;
+          snd.loading = true;
+          var finish = function (ok) { snd.loading = false; var w = snd.waiters; snd.waiters = []; for (var i = 0; i < w.length; i++) w[i](ok); };
+          try { ensureCtx(); } catch (e) { finish(false); return; }
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', 'ambient_b.mp3'); xhr.responseType = 'arraybuffer';
+          xhr.onload = function () {
+            var done1 = false;
+            var ok = function (b) { if (done1) return; done1 = true; snd.buf = b; finish(true); };
+            var ko = function () { if (done1) return; done1 = true; finish(false); };
+            try {
+              var pr = snd.ctx.decodeAudioData(xhr.response, ok, ko);
+              if (pr && pr.then) pr.then(ok, ko);
+            } catch (e) { ko(); }
+          };
+          xhr.onerror = function () { finish(false); };
+          xhr.send();
+        };
         /* make sure the audio context exists and is resumed; called inside real gestures (touchend, click) */
         var unlock = function () {
           try {
             if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* iOS 16.4+: play even with the silent switch on */
-            if (!snd.ctx) {
-              snd.ctx = new AC();
-              snd.gain = snd.ctx.createGain(); snd.gain.gain.value = 0; snd.gain.connect(snd.ctx.destination);
-            }
+            ensureCtx();
             if (snd.ctx.state !== 'running' && snd.ctx.resume) { var rp = snd.ctx.resume(); if (rp && rp.catch) rp.catch(function () {}); }
             var u = snd.ctx.createBufferSource(); u.buffer = snd.ctx.createBuffer(1, 1, 22050); u.connect(snd.ctx.destination); u.start(0);
             return true;
@@ -947,19 +973,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
             if (rp && rp.then) rp.then(go, go);
             setTimeout(go, 900);
           };
-          if (snd.buf) { done(); return; }
-          var xhr = new XMLHttpRequest();
-          xhr.open('GET', 'ambient_b.mp3'); xhr.responseType = 'arraybuffer';
-          xhr.onload = function () {
-            var ok = function (b) { snd.buf = b; done(); };
-            var ko = function () { snd.busy = false; setBtn('off'); };
-            try {
-              var pr = snd.ctx.decodeAudioData(xhr.response, ok, ko);
-              if (pr && pr.then) pr.then(ok, ko);
-            } catch (e) { ko(); }
-          };
-          xhr.onerror = function () { snd.busy = false; setBtn('off'); };
-          xhr.send();
+          prep(function (ok) { if (!ok) { snd.busy = false; setBtn('off'); return; } done(); });
         };
         /* the dot is a volume knob: tap or drag on the hairline; far left = off; a tap on the dot or the word toggles */
         var swAt = 0;
@@ -1018,6 +1032,11 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
           hit.addEventListener('pointercancel', function (e) { endIt(e, true); });
         };
         for (var ti = 0; ti < btns.length; ti++) wire(btns[ti]);
+        /* start fetching the sound when the film is a couple of screens away (or after a few seconds where there is no observer) */
+        if ('IntersectionObserver' in window) {
+          var wio = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { wio.disconnect(); prep(null); } }, { rootMargin: '200% 0px 200% 0px' });
+          wio.observe(fv);
+        } else { setTimeout(function () { prep(null); }, 4000); }
         /* keep the film on the sound's clock */
         setInterval(function () {
           var ap = audioPos();
