@@ -266,7 +266,16 @@ html { scroll-snap-type: y proximity; }
 .lab .n { flex: none; white-space: nowrap; }
 .lab .sx-lab ~ .n { margin-left: 26px; }
 .lab:has(.sx-lab) > span:first-child { white-space: nowrap; }
-@media (max-width: 900px) { .lab .sx-lab ~ .n { margin-left: 14px; } .sx .sw { width: 40px; } .lab:has(.sx-lab) { gap: 12px; } }
+@media (max-width: 900px) {
+  .sx .sw { width: 48px; }
+  /* phones: the sound control sits at the top right of the field recordings page, level with the yhellø button, where a thumb finds it. The label row goes back to the same look as the other cards. */
+  .lab:has(.sx-lab) { gap: 18px; }
+  .lab .sx-lab ~ .n { margin-left: auto; }
+  .lab .sx-lab { position: absolute; z-index: 4; right: 8px; top: calc(var(--ct, 0px) + 11px); height: 40px; padding: 0 12px; margin: 0; font-size: 14px; }
+  .lab .sx-lab .sw b { left: -10px; right: -10px; top: -16px; bottom: -16px; }
+  /* this row fades in without sliding: a transform would make it the reference for the control's position until the animation ends */
+  .js .collab .lab.rv { transform: none; transition-property: opacity; }
+}
 @media (prefers-reduced-motion: reduce) { .sx .sw s, .sx .sw::after { transition: none; } .sx.load .sw s { animation: none; } }
 .film-frame .fv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #1A1A19; }
 .film-frame .c { z-index: 2; }
@@ -454,6 +463,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
    - la scheda contact (ultima) finisce dove finisce la pagina: lo sfondo sotto la pillola è prolungato con un'ombra dello stesso colore. */
 @media (max-width: 900px) {
   @supports (-webkit-touch-callout: none) {
+    :root { --ct: 14px; }
     .hero { --sv: 1lvh; min-height: calc(100lvh + 58px); }
     .hero .in { height: calc(100 * var(--sv)); }
     .about, .stats, .music, .collab { min-height: calc(100 * var(--sv) + 14px); }
@@ -461,6 +471,16 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
     .about, .stats, .music, .collab, .contact { scroll-margin-top: -14px; }
     .band:not(.hero) { padding-top: calc(76px + 14px); }
     .about .ph.quote { padding-top: calc(76px + 14px); }
+  }
+}
+/* Android (Chrome, Samsung Internet): the page is drawn under the system gesture bar, but the layout viewport stops above it (about 15px on a Galaxy S25+),
+   so the next card showed through there. Each card gets a transparent bottom border of the same height: it shows the card's own colour and leaves its content exactly where it was.
+   The last card ends with the page: its colour is continued below with a shadow. */
+@media (max-width: 900px) and (pointer: coarse) {
+  @supports not (-webkit-touch-callout: none) {
+    :root { --e: 20px; }
+    .about, .stats, .music, .collab { min-height: calc(100lvh + var(--e)); border-bottom: var(--e) solid transparent; }
+    .contact { box-shadow: 0 var(--e) 0 var(--paper-2); }
   }
 }
 @media (prefers-reduced-motion: reduce) {
