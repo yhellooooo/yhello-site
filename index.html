@@ -778,11 +778,21 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
     document.querySelectorAll('.nums li, .tracks li, .names li').forEach(function (el, i) { el.style.setProperty('--d', (i % 7) * 0.09 + 's'); });
     document.querySelectorAll('.about p').forEach(function (el) { el.style.setProperty('--d', '0.12s'); });
     document.documentElement.classList.add('js');
+    /* iPhone Safari: the toolbar floats over the page, so the layout viewport ends ~58px above the bottom of the screen. The cards fill the whole screen,
+       so the last lines of a card sit in that strip: the reveal zone is extended down to the real bottom of the screen and there is no bottom margin. */
+    var iosPill = false;
+    try { iosPill = !!(window.CSS && CSS.supports && CSS.supports('-webkit-touch-callout', 'none') && window.matchMedia('(max-width: 900px)').matches); } catch (e) {}
+    var EXTRA = iosPill ? 58 : 0;
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: iosPill ? 0.05 : 0.15, rootMargin: iosPill ? '0px 0px ' + EXTRA + 'px 0px' : '0px 0px -6% 0px' });
     targets.forEach(function (el) { io.observe(el); });
-    setTimeout(function () { targets.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight) el.classList.add('in'); }); }, 2500);
+    var revealSeen = function () { targets.forEach(function (el) { if (el.classList.contains('in')) return; var r = el.getBoundingClientRect(); if (r.top < window.innerHeight + EXTRA && r.bottom > 0) el.classList.add('in'); }); };
+    setTimeout(revealSeen, 2500);
+    if (iosPill) { /* safety net: when scrolling stops (the card has snapped), everything on screen is shown */
+      var rvT = null;
+      window.addEventListener('scroll', function () { if (rvT) clearTimeout(rvT); rvT = setTimeout(revealSeen, 150); }, { passive: true });
+    }
   }
   } catch (e) { say('js error (reveal): ' + String(e && e.message).slice(0, 50)); }
 
