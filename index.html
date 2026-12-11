@@ -255,16 +255,12 @@ html { scroll-snap-type: y proximity; }
 .sx[aria-pressed="true"] .sw s { left: calc((100% - 7px) * var(--f, 0)); background: currentColor; }
 .sx.load .sw s { animation: sxpulse 1.1s ease-in-out infinite; }
 @keyframes sxpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-.sx-home { position: absolute; left: 3.5vw; top: 41px; z-index: 60; color: var(--ink); font-size: 12.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; animation: fadeup 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 1.3s both; }
 .lab .sx-lab { margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; }
-@media (min-width: 901px) { .lab .sx-lab ~ .n { margin-left: 26px; } }
-.sx-fix { display: none; }
-@media (max-width: 900px) {
-  .sx-home, .sx-lab { display: none !important; }
-  .sx-fix { display: inline-flex; position: fixed; right: 20px; top: 25px; height: 12px; z-index: 60; gap: 10px; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; mix-blend-mode: difference; }
-  .sx-fix .sw { width: 40px; }
-}
-@media (prefers-reduced-motion: reduce) { .sx .sw s, .sx .sw::after { transition: none; } .sx.load .sw s { animation: none; } .sx-home { animation: none; } }
+.lab .n { flex: none; white-space: nowrap; }
+.lab .sx-lab ~ .n { margin-left: 26px; }
+.lab:has(.sx-lab) > span:first-child { white-space: nowrap; }
+@media (max-width: 900px) { .lab .sx-lab ~ .n { margin-left: 14px; } .sx .sw { width: 40px; } .lab:has(.sx-lab) { gap: 12px; } }
+@media (prefers-reduced-motion: reduce) { .sx .sw s, .sx .sw::after { transition: none; } .sx.load .sw s { animation: none; } }
 .film-frame .fv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #1A1A19; }
 .film-frame .c { z-index: 2; }
 .film-frame .c { position: absolute; width: 16px; height: 16px; border: 0 solid rgba(221, 215, 204, 0.42); }
@@ -319,9 +315,10 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
 }
 @media (max-width: 900px) {
   /* phones: the browser toolbar shows/hides while scrolling, which resizes dvh and made the snapping re-align the page (visible jumps between the last cards).
-     Use the stable small-viewport height; snapping stays on. */
+     Use stable viewport heights (small for the hero, large for the other cards); snapping stays on. */
   html { scroll-snap-type: y proximity; }
-  .hero, .about, .stats, .music, .collab, .contact { min-height: 100vh; min-height: 100svh; scroll-snap-align: start; }
+  .hero { min-height: 100vh; min-height: 100svh; scroll-snap-align: start; }
+  .about, .stats, .music, .collab, .contact { min-height: 100vh; min-height: 100lvh; scroll-snap-align: start; } /* large viewport: constant while the toolbar moves, so the cards fill the screen and never show their neighbours */
   .hero .in { height: 100vh; height: 100svh; }
   .hero .in { will-change: opacity; }
   body > nav, body > nav.hide, body > nav.top { will-change: auto; }
@@ -497,7 +494,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
   <section class="about" id="about">
     <div class="ph quote"><blockquote>music for places that only exist for a moment.</blockquote></div>
     <div class="tx">
-      <div class="lab"><span>about</span><i></i><button class="sx sx-lab" type="button" aria-pressed="false" aria-label="Turn the field recording sound on" hidden><span class="sw" aria-hidden="true"><s></s><b></b></span><span>sound</span></button><span class="n">02 / 06</span></div>
+      <div class="lab"><span>about</span><i></i><span class="n">02 / 06</span></div>
       <div class="body">
         <p>yhellø is a music project exploring the space between lo-fi, ambient and cinematic composition. Built around intimate piano melodies, distant guitars, organic textures and subtle field recordings, its sound moves between warmth and melancholy, combining delicate arrangements with a sense of space and quiet movement.</p>
         <p>Each piece begins with a feeling, a fragment of sound or an imagined place. Rather than following a fixed narrative, the music leaves room for personal interpretation — creating soundscapes that can exist on their own or become part of a larger visual story.</p>
@@ -512,7 +509,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
 
   <!-- 03 stats -->
   <section class="band stats" id="work">
-    <div class="lab"><span>reach &amp; statistics</span><i></i><button class="sx sx-lab" type="button" aria-pressed="false" aria-label="Turn the field recording sound on" hidden><span class="sw" aria-hidden="true"><s></s><b></b></span><span>sound</span></button><span class="n">03 / 06</span></div>
+    <div class="lab"><span>reach &amp; statistics</span><i></i><span class="n">03 / 06</span></div>
     <h2>a growing audience, across borders.</h2>
     <ul class="nums">
       <li><span class="v">5M+</span><span class="c">total spotify streams</span></li>
@@ -528,7 +525,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
 
   <!-- 04 music -->
   <section class="band music" id="music">
-    <div class="lab"><span>music</span><i></i><button class="sx sx-lab" type="button" aria-pressed="false" aria-label="Turn the field recording sound on" hidden><span class="sw" aria-hidden="true"><s></s><b></b></span><span>sound</span></button><span class="n">04 / 06</span></div>
+    <div class="lab"><span>music</span><i></i><span class="n">04 / 06</span></div>
     <div class="grid">
       <div class="intro">
         <h2>selected<br>releases.</h2>
@@ -569,7 +566,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
 
   <!-- 06 contact -->
   <section class="band contact" id="contact">
-    <div class="lab"><span>contact</span><i></i><button class="sx sx-lab" type="button" aria-pressed="false" aria-label="Turn the field recording sound on" hidden><span class="sw" aria-hidden="true"><s></s><b></b></span><span>sound</span></button><span class="n">06 / 06</span></div>
+    <div class="lab"><span>contact</span><i></i><span class="n">06 / 06</span></div>
     <input type="checkbox" id="ptoggle" class="ptoggle" aria-label="Show sync and licensing details">
     <div class="top">
       <h2>let&rsquo;s connect.</h2>
@@ -596,8 +593,6 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
   </section>
 </main>
 
-<button class="sx sx-home" type="button" aria-pressed="false" aria-label="Turn the field recording sound on" hidden><span class="sw" aria-hidden="true"><s></s><b></b></span><span>sound</span></button>
-<button class="sx sx-fix" type="button" aria-pressed="false" aria-label="Turn the field recording sound on" hidden><span class="sw" aria-hidden="true"><s></s><b></b></span><span>sound</span></button>
 <script>
 (function () {
   function say() {}
@@ -787,7 +782,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
     var snd = { ctx: null, buf: null, src: null, gain: null, on: false, busy: false, t0: 0, off: 0 };
     var fvSeen = false;
     var audioPos = function () {
-      if (!snd.on || !snd.buf) return null;
+      if (!snd.on || !snd.buf || (snd.ctx.state && snd.ctx.state !== 'running')) return null;
       var d = snd.buf.duration;
       return (((snd.ctx.currentTime - snd.t0 + snd.off) % d) + d) % d;
     };
@@ -864,20 +859,37 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
             if (s) s.stop(now + 0.8);
           } catch (e) { if (s) { try { s.stop(); } catch (e2) {} } }
         };
-        var onTap = function () {
-          if (snd.busy) return;
-          if (snd.on) { stopSrc(); return; }
-          snd.busy = true; setBtn('load');
+        /* make sure the audio context exists and is resumed; called inside real gestures (touchend, click) */
+        var unlock = function () {
           try {
+            if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* iOS 16.4+: play even with the silent switch on */
             if (!snd.ctx) {
               snd.ctx = new AC();
               snd.gain = snd.ctx.createGain(); snd.gain.gain.value = 0; snd.gain.connect(snd.ctx.destination);
             }
-            if (snd.ctx.resume) snd.ctx.resume();
-            /* unlock audio on iOS inside the tap */
+            if (snd.ctx.state !== 'running' && snd.ctx.resume) { var rp = snd.ctx.resume(); if (rp && rp.catch) rp.catch(function () {}); }
             var u = snd.ctx.createBufferSource(); u.buffer = snd.ctx.createBuffer(1, 1, 22050); u.connect(snd.ctx.destination); u.start(0);
-          } catch (e) { snd.busy = false; setBtn('off'); return; }
-          var done = function () { snd.busy = false; if (snd.buf) startSrc(); else setBtn('off'); };
+            return true;
+          } catch (e) { return false; }
+        };
+        var onTap = function () {
+          if (snd.busy) return;
+          if (snd.on) { stopSrc(); return; }
+          snd.busy = true; setBtn('load');
+          if (!unlock()) { snd.busy = false; setBtn('off'); return; }
+          /* start only once the context is really running, otherwise stay off (and never freeze the film) */
+          var done = function () {
+            if (!snd.buf) { snd.busy = false; setBtn('off'); return; }
+            var fin = false;
+            var go = function () {
+              if (fin) return; fin = true; snd.busy = false;
+              if (!snd.on && (!snd.ctx.state || snd.ctx.state === 'running')) startSrc(); else if (!snd.on) setBtn('off');
+            };
+            if (!snd.ctx.state || snd.ctx.state === 'running') { go(); return; }
+            var rp = snd.ctx.resume && snd.ctx.resume();
+            if (rp && rp.then) rp.then(go, go);
+            setTimeout(go, 900);
+          };
           if (snd.buf) { done(); return; }
           var xhr = new XMLHttpRequest();
           xhr.open('GET', 'ambient_b.mp3'); xhr.responseType = 'arraybuffer';
@@ -899,6 +911,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
           var sw = btn.querySelector('.sw'), hit = sw.querySelector('b');
           var st = null;
           btn.addEventListener('click', function (e) {
+            if (!snd.on) unlock();
             if (e.detail !== 0 && Date.now() - swAt < 500) return;
             onTap();
           });
@@ -943,6 +956,7 @@ body > nav.top .menu { opacity: 0; pointer-events: none; transition: none; }
               if (f < SND_FLOOR) stopSrc(); else { lv = f; setLv(lv, false); }
             }
           };
+          hit.addEventListener('touchend', function () { if (!snd.on) unlock(); }, { passive: true });
           hit.addEventListener('pointerup', function (e) { endIt(e, false); });
           hit.addEventListener('pointercancel', function (e) { endIt(e, true); });
         };
